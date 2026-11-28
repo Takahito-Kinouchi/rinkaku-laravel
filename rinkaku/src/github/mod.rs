@@ -8,4 +8,5 @@ pub(crate) mod pr_info;
 pub(crate) mod remote;
 pub(crate) mod review;
 pub(crate) mod slug;
+pub(crate) mod threads;
 pub(crate) mod workdir;

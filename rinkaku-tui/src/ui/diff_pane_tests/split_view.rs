@@ -171,6 +171,7 @@ fn should_look_up_highlight_by_source_index_in_split_view() {
                     content: "foo_body".to_string(),
                 }],
             },
+            threads: Vec::new(),
         },
         crate::diff_shape::AttributedHunk {
             source_index: 1,
@@ -182,6 +183,7 @@ fn should_look_up_highlight_by_source_index_in_split_view() {
                     content: "bar_body".to_string(),
                 }],
             },
+            threads: Vec::new(),
         },
     ];
     let highlighted_file = HighlightedFile {
@@ -218,4 +220,81 @@ fn should_look_up_highlight_by_source_index_in_split_view() {
         .expect("bar_body span present")
         .style;
     assert_eq!(crate::ui::style::palette_style(1).fg, token_style.fg);
+}
+
+#[test]
+fn should_draw_exactly_as_many_rows_as_the_row_model_counts_when_threads_are_open() {
+    // ADR 0100: thread rows must be emitted by the renderers exactly where
+    // `crate::diff_shape`'s row model puts them, or scroll sync, the range
+    // bar and read-through would point at the wrong rows.
+    use crate::diff_shape::{ReadThroughSelection, attach_review_threads, read_through_claim};
+    use crate::review_threads::{ReviewThread, ThreadComment, ThreadIndex, ThreadSide};
+    let diff_text = "diff --git a/lib.rs b/lib.rs\n--- a/lib.rs\n+++ b/lib.rs\n@@ -1,3 +1,3 @@\n keep\n-gone\n+added\n tail\n";
+    let hunks = crate::diff_view::parse_diff_hunks(diff_text)[0]
+        .hunks
+        .iter()
+        .cloned()
+        .enumerate()
+        .map(|(source_index, hunk)| crate::diff_shape::AttributedHunk {
+            source_index,
+            hunk,
+            threads: Vec::new(),
+        })
+        .collect();
+    let thread = |side, line| ReviewThread {
+        path: "lib.rs".to_string(),
+        line: Some(line),
+        start_line: None,
+        side,
+        is_resolved: false,
+        is_outdated: false,
+        comments: vec![ThreadComment {
+            author: "alice".to_string(),
+            body: "- one\n- two".to_string(),
+        }],
+    };
+    let index = ThreadIndex::new(
+        &report_with_one_symbol(),
+        vec![thread(ThreadSide::Right, 2), thread(ThreadSide::Left, 2)],
+    );
+    let content = attach_review_threads(
+        crate::diff_shape::DiffPaneContent::File(hunks),
+        &index,
+        "lib.rs",
+        Some(LineRange { start: 1, end: 3 }),
+    );
+    let crate::diff_shape::DiffPaneContent::File(hunks) = &content else {
+        panic!("expected file content");
+    };
+    let markers = crate::annotation_markers::AnnotationMarkers::default();
+
+    let unified = diff_pane_lines(hunks, None, &markers, "lib.rs").len();
+    let (left, right) = diff_pane_split_rows(hunks, None, &markers, "lib.rs");
+
+    assert_eq!(
+        (
+            read_through_claim(
+                &content,
+                &[],
+                ReadThroughSelection::FileRow,
+                DiffViewMode::Unified
+            )
+            .len(),
+            read_through_claim(
+                &content,
+                &[],
+                ReadThroughSelection::FileRow,
+                DiffViewMode::Split
+            )
+            .len(),
+            read_through_claim(
+                &content,
+                &[],
+                ReadThroughSelection::FileRow,
+                DiffViewMode::Split
+            )
+            .len(),
+        ),
+        (unified, left.len(), right.len())
+    );
 }

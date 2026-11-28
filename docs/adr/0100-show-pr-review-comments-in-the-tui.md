@@ -121,6 +121,6 @@ wants, so the extra dependency buys a much smaller and clearer renderer.
   the layout. Every row-measuring feature recomputes from the same model
   on the same frame, so it stays consistent, but the scroll position of
   text below an opened thread shifts.
-- Threads beyond the first 100 per PR, or comments beyond the first 100
-  per thread, are not fetched.
+- Threads are paged 100 at a time; comments beyond the first 100 of one
+  thread are not fetched.
 - `pulldown-cmark` joins the dependency tree.

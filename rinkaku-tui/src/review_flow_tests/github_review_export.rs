@@ -66,6 +66,7 @@ fn ports_with<'a>(
     clipboard: &'a UnusedClipboard,
 ) -> ReviewPorts<'a> {
     ReviewPorts {
+        review_threads: None,
         pr_context: Some(pr_context()),
         submitter: Some(submitter),
         clipboard,
