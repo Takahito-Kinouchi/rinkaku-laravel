@@ -60,6 +60,7 @@ mod right_pane;
 mod scroll_reset;
 mod search;
 mod source_screen;
+mod threads;
 
 pub(super) fn symbol(id: &str, name: &str) -> ExtractedSymbol {
     ExtractedSymbol {

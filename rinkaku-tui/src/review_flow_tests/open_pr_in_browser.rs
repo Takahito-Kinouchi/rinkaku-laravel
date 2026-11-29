@@ -25,6 +25,7 @@ fn ports_with<'a>(
     browser: &'a FakeBrowserOpener,
 ) -> ReviewPorts<'a> {
     ReviewPorts {
+        review_threads: None,
         pr_context,
         submitter: None,
         clipboard,

@@ -265,10 +265,12 @@ fn diff_pane_content_with_two_hunks() -> diff_shape::DiffPaneContent {
         diff_shape::AttributedHunk {
             source_index: 0,
             hunk: hunk("@@ -1,1 +1,2 @@", (1, 2), "fn foo() {}"),
+            threads: Vec::new(),
         },
         diff_shape::AttributedHunk {
             source_index: 1,
             hunk: hunk("@@ -10,1 +10,2 @@", (10, 11), "fn bar() {}"),
+            threads: Vec::new(),
         },
     ])
 }
@@ -375,6 +377,7 @@ fn should_return_none_when_scroll_moved_into_a_hunk_intersecting_no_symbol() {
                     content: "fn foo() {}".to_string(),
                 }],
             },
+            threads: Vec::new(),
         },
         diff_shape::AttributedHunk {
             source_index: 1,
@@ -386,6 +389,7 @@ fn should_return_none_when_scroll_moved_into_a_hunk_intersecting_no_symbol() {
                     content: "use foo::bar;".to_string(),
                 }],
             },
+            threads: Vec::new(),
         },
     ]);
     // Second hunk's body line is at line 4 (header(0), body(1), blank(2),

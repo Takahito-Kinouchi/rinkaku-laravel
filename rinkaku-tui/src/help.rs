@@ -285,6 +285,10 @@ fn global_bindings(locale: Locale) -> Vec<KeyBinding> {
                 .into_owned(),
         },
         KeyBinding {
+            keys: "z",
+            description: rust_i18n::t!("help.binding.toggle_threads", locale = tag).into_owned(),
+        },
+        KeyBinding {
             keys: "gd",
             description: rust_i18n::t!("help.binding.jump_to_callee", locale = tag).into_owned(),
         },
@@ -477,6 +481,10 @@ fn marker_legend(locale: Locale) -> Vec<MarkerLegendEntry> {
         MarkerLegendEntry {
             swatch: "✎N",
             explanation: rust_i18n::t!("help.marker.review_note", locale = tag).into_owned(),
+        },
+        MarkerLegendEntry {
+            swatch: "❝N",
+            explanation: rust_i18n::t!("help.marker.review_thread", locale = tag).into_owned(),
         },
         MarkerLegendEntry {
             swatch: "✓",

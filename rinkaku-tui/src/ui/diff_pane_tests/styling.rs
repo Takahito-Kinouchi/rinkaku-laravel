@@ -203,6 +203,7 @@ fn should_look_up_highlight_by_source_index_and_line_position() {
                     content: "foo_body".to_string(),
                 }],
             },
+            threads: Vec::new(),
         },
         crate::diff_shape::AttributedHunk {
             source_index: 1,
@@ -214,6 +215,7 @@ fn should_look_up_highlight_by_source_index_and_line_position() {
                     content: "bar_body".to_string(),
                 }],
             },
+            threads: Vec::new(),
         },
     ];
     let highlighted_file = HighlightedFile {

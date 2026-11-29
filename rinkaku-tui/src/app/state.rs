@@ -145,6 +145,12 @@ pub struct App {
     /// Symbol ids the reviewer marked checked with `space` (ADR 0099
     /// decision 4). Session-only: nothing persists it.
     pub(super) checked: std::collections::HashSet<String>,
+    /// The PR's review threads (ADR 0100); empty outside `--pr` mode.
+    pub(super) review_threads: crate::review_threads::ThreadIndex,
+    /// The symbol whose review threads `z` folded (ADR 0100). Only ever
+    /// matters while that symbol is under the cursor: moving on brings
+    /// back the default of opening the threads in focus.
+    pub(super) threads_folded_for: Option<String>,
     /// `--tui` mode's background dependency-resolution job status (ADR
     /// 0081) — see [`DependencyStatus`]'s own doc comment. Defaults to
     /// [`DependencyStatus::Ready`] (every existing test, and every
@@ -197,6 +203,8 @@ impl App {
             review_sink_a_available: false,
             edges: crate::connections::ProductionEdges::from_report(report),
             checked: std::collections::HashSet::new(),
+            review_threads: crate::review_threads::ThreadIndex::default(),
+            threads_folded_for: None,
             dependency_status: DependencyStatus::default(),
         }
     }
@@ -335,6 +343,51 @@ impl App {
     /// The change graph's production edges (ADR 0099).
     pub fn edges(&self) -> &crate::connections::ProductionEdges {
         &self.edges
+    }
+
+    /// Attaches the PR's review threads (ADR 0100), attributed to
+    /// `report`'s symbols.
+    pub fn with_review_threads(
+        mut self,
+        report: &Report,
+        threads: Vec<crate::review_threads::ReviewThread>,
+    ) -> Self {
+        self.review_threads = crate::review_threads::ThreadIndex::new(report, threads);
+        self
+    }
+
+    pub fn review_threads(&self) -> &crate::review_threads::ThreadIndex {
+        &self.review_threads
+    }
+
+    /// The Diff pane's content for the current selection, with the review
+    /// threads placed in it (ADR 0100): the threads of the symbol under the
+    /// cursor open, every other one folded. The one builder both the first
+    /// frame and every key's rebuild go through, so the row layout scroll
+    /// sync measures is the layout drawn.
+    pub fn diff_pane_content(
+        &self,
+        report: &Report,
+        diff_hunks: &[crate::diff_view::FileHunks],
+    ) -> crate::diff_shape::DiffPaneContent {
+        let target = self.selected_diff_target(report);
+        let content =
+            crate::diff_shape::build_diff_pane_content(report, diff_hunks, target.as_ref());
+        let Some(crate::app::DiffTarget::File { path }) = target else {
+            return content;
+        };
+        let open_range = self
+            .selected_diff_focus(report)
+            .filter(|focus| self.threads_folded_for.as_deref() != Some(focus.symbol_id.as_str()))
+            .and_then(|focus| {
+                report
+                    .files
+                    .iter()
+                    .find(|file| file.path == focus.path)
+                    .and_then(|file| file.symbols.iter().find(|s| s.id == focus.symbol_id))
+                    .map(|symbol| symbol.range)
+            });
+        crate::diff_shape::attach_review_threads(content, &self.review_threads, &path, open_range)
     }
 
     /// Whether the reviewer has marked symbol `id` checked this session.

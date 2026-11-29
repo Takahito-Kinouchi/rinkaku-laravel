@@ -264,10 +264,16 @@ fn run() -> anyhow::Result<()> {
             // `rinkaku-tui` depends on the `ReviewSubmitter`/`ClipboardSink`
             // trait definitions alone.
             let submitter = pr_context.is_some().then_some(&GhReviewSubmitter as _);
+            // ADR 0100: fetched once, here at the boundary; a failure only
+            // costs the threads, never the session.
+            let review_threads = pr_context.as_ref().map(|ctx| {
+                github::threads::fetch_review_threads(ctx).map_err(|err| err.to_string())
+            });
             let system_clipboard = SystemClipboard::detect();
             let system_browser = SystemBrowserOpener;
             let review_ports = rinkaku_tui::ReviewPorts {
                 pr_context,
+                review_threads,
                 submitter,
                 clipboard: &system_clipboard,
                 browser: &system_browser,

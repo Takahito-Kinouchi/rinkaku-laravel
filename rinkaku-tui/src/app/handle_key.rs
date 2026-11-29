@@ -596,6 +596,14 @@ impl App {
                     RightPane::Detail | RightPane::BlastRadius => RightPane::Diff,
                 };
             }
+            (Screen::Entry, _, InputKey::ToggleThreads) => {
+                let current = self.selected_symbol_id().map(str::to_string);
+                self.threads_folded_for = if self.threads_folded_for == current {
+                    None
+                } else {
+                    current
+                };
+            }
             (Screen::Entry, _, InputKey::ToggleSplitView) => {
                 self.diff_view_mode = match self.diff_view_mode {
                     DiffViewMode::Unified => DiffViewMode::Split,

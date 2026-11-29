@@ -52,6 +52,7 @@ pub fn entry_row_line(
         connection,
         checked,
         selected,
+        threads,
     } = state;
     let indent = " ".repeat(row.depth * INDENT_WIDTH);
     let mut spans = vec![Span::raw(indent)];
@@ -134,6 +135,13 @@ pub fn entry_row_line(
                 symbol_name_style(symbol_ref)
             };
             spans.push(Span::styled(symbol_ref.name.clone(), name_style));
+            if threads > 0 {
+                spans.push(Span::raw(" "));
+                spans.push(Span::styled(
+                    format!("{}{threads}", glyph::THREAD),
+                    glyph::uncolored_mark(),
+                ));
+            }
             push_annotation_badge_span(
                 &mut spans,
                 annotation_markers
@@ -178,6 +186,9 @@ pub struct RowState {
     /// name: read, so it can wait.
     pub checked: bool,
     pub selected: bool,
+    /// How many shown review threads belong to this symbol (ADR 0100),
+    /// drawn as `❝N` after its name.
+    pub threads: usize,
 }
 
 impl Default for RowState {
@@ -186,6 +197,7 @@ impl Default for RowState {
             connection: Connection::Neutral,
             checked: false,
             selected: false,
+            threads: 0,
         }
     }
 }

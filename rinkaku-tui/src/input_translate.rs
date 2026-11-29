@@ -288,6 +288,7 @@ pub(crate) fn translate_key(code: KeyCode, modifiers: KeyModifiers, app: &App) -
         KeyCode::Char('d') => Some(InputKey::ToggleDiff),
         KeyCode::Char('r') => Some(InputKey::ToggleBlastRadius),
         KeyCode::Char('v') => Some(InputKey::ToggleSplitView),
+        KeyCode::Char('z') => Some(InputKey::ToggleThreads),
         // `G` (`Shift-g`, ADR 0026): scroll to the bottom. Distinct from
         // single-key lowercase `g` (`PendingGoto` below), which is the
         // leading key of the `gd`/`gr`/`gg` two-key sequences resolved

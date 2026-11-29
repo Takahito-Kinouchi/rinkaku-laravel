@@ -20,6 +20,7 @@ mod scroll;
 mod source_screen;
 mod status;
 mod style;
+mod thread_lines;
 
 use crate::app::{App, BlastRadiusSelection, Screen};
 use crate::diff_view::FileHunks;
