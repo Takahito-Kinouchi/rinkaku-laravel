@@ -24,6 +24,7 @@ fn hunks_for(diff_text: &str) -> Vec<AttributedHunk> {
     vec![AttributedHunk {
         source_index: 0,
         hunk,
+        threads: Vec::new(),
     }]
 }
 

@@ -160,6 +160,7 @@ Each symbol row carries one mark and at most one number
 | `✓` | grey | Checked off with `space` this session; the pane title counts them |
 | `↻` | bold | The directory contains a dependency cycle |
 | `✎N` | bold | Review annotations attached to this row |
+| `❝N` | bold | `--pr` mode: GitHub review threads on this symbol, drawn under their diff lines (open while the symbol is under the cursor) |
 | `N lines` | red (bold past 1500) | The file is over 1000 lines; smaller files show no count |
 | `[test] (N symbols)` | grey | The whole file is tests |
 | `N tests` | grey | Collapsed group of the file's test symbols |
@@ -247,6 +248,7 @@ How many tests reference a symbol is in its Detail pane.
 | Key | Action |
 | --- | --- |
 | `v` | Toggle unified / split view (both the Diff pane and the source view's diff) |
+| `z` | `--pr` mode: fold the review comments of the symbol under the cursor, or open them again |
 | `gd` / `gr` | Jump to the callee / caller of the symbol under the cursor |
 | `w` | Open the current PR's page in a browser (`--pr` mode only) |
 | `?` | Toggle the help overlay |
@@ -454,6 +456,7 @@ TUI 実行中に `?` を押すと、同じキーマップ・マーカー凡例�
 | `✓` | 灰 | このセッションで `space` で確認済みにした。タイトルに件数 |
 | `↻` | 太字 | ディレクトリ内に依存の循環がある |
 | `✎N` | 太字 | この行に紐づくレビューアノテーションの件数 |
+| `❝N` | 太字 | `--pr` モード: このシンボルの GitHub レビューコメント数。差分の行の下に表示（カーソルがあるときは全文） |
 | `N lines` | 赤（1500行超えは太字） | 1000行を超えるファイル。それ以下のファイルには行数を出さない |
 | `[test] (N symbols)` | 灰 | ファイル全体がテスト |
 | `N tests` | 灰 | ファイル内のテストシンボルの折りたたみグループ |
@@ -541,6 +544,7 @@ TUI 実行中に `?` を押すと、同じキーマップ・マーカー凡例�
 | キー | 動作 |
 | --- | --- |
 | `v` | unified / split（左右分割）表示を切り替え（Diff ペインとソースビューの diff 両方） |
+| `z` | `--pr` モード: カーソルのシンボルのレビューコメントを畳む／もう一度開く |
 | `gd` / `gr` | カーソル位置のシンボルの callee / caller へジャンプ |
 | `w` | 現在の PR のページをブラウザで開く（`--pr` モードのみ） |
 | `?` | ヘルプオーバーレイを開閉 |

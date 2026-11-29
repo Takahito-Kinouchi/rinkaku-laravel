@@ -30,6 +30,7 @@ use rinkaku_core::extract::{ExtractedSymbol, SymbolKind};
 use rinkaku_core::graph::SymbolGraph;
 use rinkaku_core::render::{FileReport, ReportOrigin};
 
+mod attach_review_threads;
 mod build_diff_pane_content;
 mod changed_line_ranges;
 mod hunk_start_lines;
@@ -95,5 +96,9 @@ pub(super) fn hunk(header: &str, new_range: Option<(usize, usize)>, lines: Vec<&
 /// fixture with hunks in a fixed order, so this index is just "which
 /// position in that `vec![...]` this hunk was written at".
 pub(super) fn attributed(source_index: usize, hunk: Hunk) -> AttributedHunk {
-    AttributedHunk { source_index, hunk }
+    AttributedHunk {
+        source_index,
+        hunk,
+        threads: Vec::new(),
+    }
 }

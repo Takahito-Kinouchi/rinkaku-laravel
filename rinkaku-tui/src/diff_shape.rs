@@ -32,7 +32,11 @@
 //! `ui::draw` must not call `App::selected_blast_radius_view` either.
 
 use crate::app::{DiffTarget, DiffViewMode};
-use crate::diff_view::{FileHunks, Hunk, file_hunks, hunk_header_position, new_side_positions};
+use crate::comment_markdown::{CommentLine, thread_lines};
+use crate::diff_view::{
+    DiffLineKind, FileHunks, Hunk, file_hunks, hunk_header_position, new_side_positions,
+};
+use crate::review_threads::{ThreadIndex, ThreadSide};
 pub use crate::split_pairing::{SplitRow, pair_hunk_lines};
 use rinkaku_core::diff::LineRange;
 use rinkaku_core::render::Report;
@@ -48,6 +52,42 @@ use rinkaku_core::render::Report;
 pub struct AttributedHunk {
     pub source_index: usize,
     pub hunk: Hunk,
+    /// Review threads drawn inside this hunk (ADR 0100), already rendered to
+    /// their open or folded lines — empty outside `--pr` mode, and in any
+    /// content built without [`attach_review_threads`].
+    pub threads: Vec<PlacedThread>,
+}
+
+/// A review thread placed under one line of a hunk (ADR 0100).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacedThread {
+    /// Index into the hunk's `lines` of the line the thread sits under.
+    pub after_line: usize,
+    pub side: ThreadSide,
+    /// The thread as drawn: one folded line, or the open thread in full.
+    pub lines: Vec<CommentLine>,
+}
+
+impl AttributedHunk {
+    /// The threads drawn under unified-view row `line_index`.
+    pub fn threads_after_line(&self, line_index: usize) -> impl Iterator<Item = &PlacedThread> {
+        self.threads
+            .iter()
+            .filter(move |thread| thread.after_line == line_index)
+    }
+
+    /// The threads drawn under split-view row `row`: a new-side thread
+    /// follows the row showing its line on the right, an old-side one the
+    /// row showing it on the left.
+    pub fn threads_after_split_row<'a>(
+        &'a self,
+        row: &'a SplitRow,
+    ) -> impl Iterator<Item = &'a PlacedThread> + 'a {
+        self.threads.iter().filter(move |thread| match thread.side {
+            ThreadSide::Right => row.right_index == Some(thread.after_line),
+            ThreadSide::Left => row.left_index == Some(thread.after_line),
+        })
+    }
 }
 
 /// The diff pane's fully shaped content for the current selection —
@@ -88,13 +128,19 @@ enum DiffRow {
     Header(Option<usize>),
     /// One of a hunk's body rows.
     Body(Option<usize>),
+    /// A line of a review thread (ADR 0100), at the coordinate of the row
+    /// it sits under — so scroll sync and read-through treat a thread as
+    /// part of the code it is about.
+    Comment(Option<usize>),
 }
 
 impl DiffRow {
     fn new_side_position(self) -> Option<usize> {
         match self {
             DiffRow::Separator => None,
-            DiffRow::Header(position) | DiffRow::Body(position) => position,
+            DiffRow::Header(position) | DiffRow::Body(position) | DiffRow::Comment(position) => {
+                position
+            }
         }
     }
 }
@@ -137,20 +183,29 @@ fn diff_rows(content: &DiffPaneContent, view_mode: DiffViewMode) -> Vec<DiffRow>
 
         let positions = new_side_positions(&attributed.hunk);
         match view_mode {
-            DiffViewMode::Unified => rows.extend(positions.into_iter().map(DiffRow::Body)),
-            DiffViewMode::Split => rows.extend(
-                pair_hunk_lines(&attributed.hunk.lines)
-                    .into_iter()
-                    .map(|split_row| {
-                        // The new side is what a symbol's `LineRange` is
-                        // expressed in, so it wins when the row shows both;
-                        // an old-side-only row falls back to the line its
-                        // removal precedes (`new_side_positions`), the same
-                        // coordinate that row carries in unified view.
-                        let index = split_row.right_index.or(split_row.left_index);
-                        DiffRow::Body(index.and_then(|index| positions[index]))
-                    }),
-            ),
+            DiffViewMode::Unified => {
+                for (line_index, position) in positions.iter().copied().enumerate() {
+                    rows.push(DiffRow::Body(position));
+                    for thread in attributed.threads_after_line(line_index) {
+                        rows.extend(thread.lines.iter().map(|_| DiffRow::Comment(position)));
+                    }
+                }
+            }
+            DiffViewMode::Split => {
+                for split_row in pair_hunk_lines(&attributed.hunk.lines) {
+                    // The new side is what a symbol's `LineRange` is
+                    // expressed in, so it wins when the row shows both;
+                    // an old-side-only row falls back to the line its
+                    // removal precedes (`new_side_positions`), the same
+                    // coordinate that row carries in unified view.
+                    let index = split_row.right_index.or(split_row.left_index);
+                    let position = index.and_then(|index| positions[index]);
+                    rows.push(DiffRow::Body(position));
+                    for thread in attributed.threads_after_split_row(&split_row) {
+                        rows.extend(thread.lines.iter().map(|_| DiffRow::Comment(position)));
+                    }
+                }
+            }
         }
     }
     rows
@@ -401,9 +456,86 @@ fn build_file_content(diff_files: &[FileHunks], path: &str) -> DiffPaneContent {
         .map(|(source_index, hunk)| AttributedHunk {
             source_index,
             hunk: hunk.clone(),
+            threads: Vec::new(),
         })
         .collect();
     DiffPaneContent::File(hunks)
+}
+
+/// Places `path`'s review threads (ADR 0100) under the lines they are
+/// attached to: open in full when the thread's line falls inside
+/// `open_range` (the symbol under the cursor, unless the reviewer folded
+/// it with `z`), folded to one line otherwise. A thread whose line no hunk
+/// shows is left out — the diff only has room for what it displays.
+pub fn attach_review_threads(
+    content: DiffPaneContent,
+    threads: &ThreadIndex,
+    path: &str,
+    open_range: Option<LineRange>,
+) -> DiffPaneContent {
+    let DiffPaneContent::File(mut hunks) = content else {
+        return content;
+    };
+    for thread in threads.on_path(path) {
+        let Some(line) = thread.line else { continue };
+        let Some((hunk, after_line)) = hunks.iter_mut().find_map(|attributed| {
+            line_index_on_side(&attributed.hunk, thread.side, line).map(|index| (attributed, index))
+        }) else {
+            continue;
+        };
+        let start = thread.start_line.unwrap_or(line);
+        let commented: Vec<String> = (start..=line)
+            .filter_map(|number| {
+                line_index_on_side(&hunk.hunk, thread.side, number)
+                    .map(|index| hunk.hunk.lines[index].content.clone())
+            })
+            .collect();
+        let open = thread.side == ThreadSide::Right
+            && open_range.is_some_and(|range| range.start <= line && line <= range.end);
+        let comments: Vec<(String, String)> = thread
+            .comments
+            .iter()
+            .map(|comment| (comment.author.clone(), comment.body.clone()))
+            .collect();
+        hunk.threads.push(PlacedThread {
+            after_line,
+            side: thread.side,
+            lines: thread_lines(&comments, &commented, open),
+        });
+    }
+    DiffPaneContent::File(hunks)
+}
+
+/// The index into `hunk.lines` of the line numbered `line` on `side`: a
+/// context or added line on the new side, a context or removed line on the
+/// old side.
+fn line_index_on_side(hunk: &Hunk, side: ThreadSide, line: usize) -> Option<usize> {
+    let mut number = match side {
+        ThreadSide::Right => hunk_header_position(hunk)?,
+        ThreadSide::Left => old_side_start(hunk)?,
+    };
+    for (index, diff_line) in hunk.lines.iter().enumerate() {
+        let on_side = match side {
+            ThreadSide::Right => diff_line.kind != DiffLineKind::Removed,
+            ThreadSide::Left => diff_line.kind != DiffLineKind::Added,
+        };
+        if !on_side {
+            continue;
+        }
+        if number == line {
+            return Some(index);
+        }
+        number += 1;
+    }
+    None
+}
+
+/// The old-side start line of `hunk`, read from its `@@ -a,b +c,d @@`
+/// header.
+fn old_side_start(hunk: &Hunk) -> Option<usize> {
+    let rest = hunk.header.strip_prefix("@@ -")?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
 }
 
 /// The distinct changed-line ranges across `hunks`, for the Diff pane

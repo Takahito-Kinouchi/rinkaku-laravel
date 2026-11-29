@@ -53,6 +53,7 @@ tree-sitter-typescript = { workspace = true }
 # `locales/{en,ja}.yml` at build time via the `i18n!` macro (`lib.rs`) —
 # no runtime file IO, matching this crate's IO-at-the-boundary discipline.
 rust-i18n = "4.2"
+pulldown-cmark = { version = "0.13.6", default-features = false }
 
 [dev-dependencies]
 rstest = { workspace = true }

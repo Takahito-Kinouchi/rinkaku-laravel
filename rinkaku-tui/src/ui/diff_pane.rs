@@ -484,6 +484,9 @@ pub(crate) fn diff_pane_lines(
                 diff_line(line, token_spans),
                 has_annotation,
             ));
+            for thread in attributed.threads_after_line(line_index) {
+                lines.extend(thread.lines.iter().map(super::thread_lines::thread_line));
+            }
         }
     }
     lines
@@ -632,6 +635,18 @@ pub(crate) fn diff_pane_split_rows(
                 hunk_highlight,
                 Some(right_has_annotation),
             ));
+            // ADR 0100: a thread goes on the side its line is on, with a
+            // blank row opposite so the two columns stay row-aligned.
+            for thread in attributed.threads_after_split_row(split_row) {
+                for line in &thread.lines {
+                    let (own, other) = match thread.side {
+                        crate::review_threads::ThreadSide::Right => (&mut right, &mut left),
+                        crate::review_threads::ThreadSide::Left => (&mut left, &mut right),
+                    };
+                    own.push(super::thread_lines::thread_line(line));
+                    other.push(Line::raw(""));
+                }
+            }
         }
     }
     (left, right)

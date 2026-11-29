@@ -42,6 +42,11 @@ use std::time::Duration;
 /// exists; only the `PrContext` it needs to build a URL may be absent.
 pub struct ReviewPorts<'a> {
     pub pr_context: Option<PrContext>,
+    /// The PR's review threads (ADR 0100), fetched by the composition root
+    /// before the session starts: `None` outside `--pr` mode, `Err` with a
+    /// message when the fetch failed (the TUI then opens without them and
+    /// says so).
+    pub review_threads: Option<Result<Vec<crate::review_threads::ReviewThread>, String>>,
     pub submitter: Option<&'a dyn ReviewSubmitter>,
     pub clipboard: &'a dyn ClipboardSink,
     pub browser: &'a dyn BrowserOpener,
@@ -96,6 +101,13 @@ pub(crate) fn run_app(
     if dependency_update.is_some() {
         app = app.with_dependency_resolution_pending();
     }
+    match &review_ports.review_threads {
+        Some(Ok(threads)) => app = app.with_review_threads(report, threads.clone()),
+        Some(Err(message)) => {
+            app.set_status(format!("note: review comments not loaded: {message}"))
+        }
+        None => {}
+    }
     if let Some(path) = entry_path {
         app = app.with_entry_pivot(path);
     }
@@ -142,11 +154,7 @@ pub(crate) fn run_app(
     // the very first frame must already show shaped diff content, not an
     // empty placeholder until the first key press recomputes it.
     let mut diff_pane_content = if should_recompute_diff_pane_content(&app) {
-        diff_shape::build_diff_pane_content(
-            report,
-            &diff_hunks,
-            app.selected_diff_target(report).as_ref(),
-        )
+        app.diff_pane_content(report, &diff_hunks)
     } else {
         diff_shape::DiffPaneContent::Empty
     };

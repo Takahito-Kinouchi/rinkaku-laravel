@@ -82,11 +82,7 @@ pub(crate) fn apply_diff_pane_selection_effects(
     scroll_before_dispatch: usize,
     view_mode: app::DiffViewMode,
 ) -> DiffPaneSelectionEffects {
-    let diff_pane_content = diff_shape::build_diff_pane_content(
-        report,
-        diff_hunks,
-        app.selected_diff_target(report).as_ref(),
-    );
+    let diff_pane_content = app.diff_pane_content(report, diff_hunks);
     // ADR 0027 decision 2: auto-scroll to the focused symbol's own first
     // rendered row only when the focus *actually changed* since the
     // previous key. The caller's `should_recompute_diff_pane_content` gate

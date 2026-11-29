@@ -248,6 +248,10 @@ pub enum InputKey {
     /// mode for whichever content the Diff pane already shows, not an
     /// action on the row under the cursor.
     ToggleSplitView,
+    /// `z` (ADR 0100): folds the open review threads of the symbol under
+    /// the cursor, or opens them again — the exception to their default of
+    /// opening by themselves while that symbol is in focus.
+    ToggleThreads,
     /// `a` on the entry screen (ADR 0048, rebound from `n` by ADR 0058):
     /// opens the review annotation compose overlay over the row under the
     /// cursor. Needs a [`crate::review::SelectionSnapshot`] derived from
