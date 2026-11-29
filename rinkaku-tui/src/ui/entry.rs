@@ -136,6 +136,12 @@ pub(crate) fn draw_tree_pane(
                         connection: connections.of_row(row),
                         checked,
                         selected: index == cursor,
+                        threads: match &row.node.kind {
+                            NodeKind::Symbol(symbol_ref) => {
+                                app.review_threads().count_for_symbol(&symbol_ref.id)
+                            }
+                            _ => 0,
+                        },
                     },
                 );
                 let line = if matches!(row.node.kind, NodeKind::Dir | NodeKind::Section(_)) {
@@ -185,15 +191,29 @@ pub(crate) fn draw_tree_pane(
     // No `(first-last/total)` title suffix: the in-pane `▲ N more` /
     // `▼ N more` lines already say what is out of view, and ADR 0099 keeps
     // one notation per meaning.
-    let (checked, total) = app.review_progress();
     let block = Block::bordered()
-        .title(format!(
-            " Entry  {} {checked}/{total} ",
-            crate::glyph::CHECKED
-        ))
+        .title(tree_title(app))
         .border_style(pane_border_style(app.focus() == Focus::Tree));
     let paragraph = Paragraph::new(lines).block(block);
     frame.render_widget(paragraph, area);
+}
+
+/// The tree pane's title: checking progress (ADR 0099), then — in `--pr`
+/// mode with review threads — how many are unread and how many resolved
+/// (ADR 0100), so a thread hidden by being resolved does not look lost.
+pub(crate) fn tree_title(app: &App) -> String {
+    let (checked, total) = app.review_progress();
+    let mut title = format!(" Entry  {} {checked}/{total} ", crate::glyph::CHECKED);
+    let threads = app.review_threads();
+    if !threads.is_empty() {
+        let unread = threads.unread(|id| app.is_checked(id));
+        title.push_str(&format!(
+            " {} {unread} unread · {} resolved ",
+            crate::glyph::THREAD,
+            threads.resolved()
+        ));
+    }
+    title
 }
 
 /// A divider row (ADR 0099 decision 2) drawn as its label followed by a

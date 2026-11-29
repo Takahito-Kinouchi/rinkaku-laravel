@@ -300,3 +300,21 @@ fn should_trade_the_mark_for_a_gray_check_and_dim_the_name_once_checked() {
     ]);
     assert_eq!(expected, actual);
 }
+
+#[test]
+fn should_follow_a_symbol_name_with_its_review_thread_count() {
+    let node = symbol_node("lib.rs", plain_symbol("foo"), Badges::default());
+
+    let actual = entry_row_line(
+        &row(&node, false),
+        "",
+        &HashMap::new(),
+        &crate::annotation_markers::AnnotationMarkers::default(),
+        crate::row_view::RowState {
+            threads: 2,
+            ..Default::default()
+        },
+    );
+
+    assert_eq!("    foo ❝2", line_text(&actual));
+}

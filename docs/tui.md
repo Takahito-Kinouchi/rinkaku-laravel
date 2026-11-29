@@ -126,6 +126,7 @@ Press `?` in the TUI for the always-up-to-date table.
 | `d` / `D` | Toggle right pane between diff and detail |
 | `r` / `R` | Toggle right pane to blast radius |
 | `v` / `V` | Toggle the Diff pane between unified and split (side-by-side) rendering |
+| `z` | `--pr` mode: fold the review comments of the symbol under the cursor, or open them again |
 | `s` / `S` | Open the source view for the symbol under the cursor |
 | `gd` / `gr` | Jump to a callee / caller ([ADR 0022](adr/0022-jump-navigation-and-jumplist.md)) |
 | `ctrl-o` / `ctrl-i` | Jump back / forward through the jumplist |
@@ -140,6 +141,28 @@ signature-changed, `●` may break its users, `-` removed, blank for
 body-only, `↻` for a dependency cycle, `✎` for a review note, `▾`/`▸` for
 expand state, `▲`/`▼` for rows out of view, and `↓` for what a Blast
 radius pivot reaches.
+
+## Review comments (`--pr`)
+
+In `--pr` mode the PR's GitHub review threads are drawn in the Diff pane,
+directly under the line each is attached to
+([ADR 0100](adr/0100-show-pr-review-comments-in-the-tui.md)):
+
+- Threads on the symbol under the cursor are **open in full**; every
+  other thread is **one line** — its gist, then `…+N lines · N replies`.
+  `z` folds the current symbol's threads, or opens them again.
+- Comment Markdown is rendered: `•` lists, `[ ]`/`[x]` task items, bold
+  headings, code-colored code (blocks cut at 8 lines), dimmed `│` quotes,
+  link text without its URL, and a `suggestion` block as a `-`/`+` diff
+  against the commented line.
+- The tree marks a symbol with `❝N`, its thread count; the tree title
+  counts unread and resolved threads. A thread counts as read once its
+  symbol is checked off with `space`.
+- Resolved and outdated threads are not drawn. There is no replying from
+  the TUI: leave a `✎` note and send it with the export.
+
+The threads are fetched once at startup with `gh`; if that fails, the TUI
+opens without them and says so in the status line.
 
 ## Jump navigation (`gd` / `gr`)
 

@@ -26,6 +26,9 @@ pub(crate) const USES: &str = "↓";
 /// A Blast-radius entry: "the pivot reaches this".
 pub(crate) const REACHES: &str = "↓";
 pub(crate) const NOTE: &str = "✎";
+/// A GitHub review thread (ADR 0100) — kept apart from [`NOTE`], the
+/// reviewer's own local notes.
+pub(crate) const THREAD: &str = "❝";
 /// Checked off by the reviewer (ADR 0099 decision 4).
 pub(crate) const CHECKED: &str = "✓";
 pub(crate) const EXPANDED: &str = "▾";
