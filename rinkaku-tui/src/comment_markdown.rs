@@ -488,7 +488,11 @@ pub fn thread_lines(
             folded.push(format!("…+{}", plural(more_lines, "line")));
         }
         if !replies.is_empty() {
-            folded.push(plural(replies.len(), "reply").replace("replys", "replies"));
+            folded.push(if replies.len() == 1 {
+                "1 reply".to_string()
+            } else {
+                format!("{} replies", replies.len())
+            });
         }
         if !folded.is_empty() {
             segments.push(Segment::new(

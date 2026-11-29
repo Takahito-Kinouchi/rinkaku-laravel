@@ -84,12 +84,12 @@ struct Repository {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PullRequest {
-    review_threads: Connection<ThreadNode>,
+    review_threads: GqlConnection<ThreadNode>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Connection<T> {
+struct GqlConnection<T> {
     #[serde(default)]
     page_info: Option<PageInfo>,
     nodes: Vec<T>,
@@ -111,7 +111,7 @@ struct ThreadNode {
     line: Option<usize>,
     start_line: Option<usize>,
     diff_side: String,
-    comments: Connection<CommentNode>,
+    comments: GqlConnection<CommentNode>,
 }
 
 #[derive(Deserialize)]
